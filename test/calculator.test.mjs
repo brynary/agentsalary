@@ -6,6 +6,26 @@ import vm from "node:vm";
 const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const script = html.match(/<script>\s*([\s\S]*?)\s*<\/script>\s*<\/body>/)[1];
 
+const secondsPerYear = 86400 * 365;
+const currency = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 0,
+});
+const compactCurrency = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+const decimal = new Intl.NumberFormat("en-US", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+const percent = new Intl.NumberFormat("en-US", {
+  maximumFractionDigits: 1,
+});
+
 const sliderDefaults = {
   agents: { min: "1", max: "100", value: "1" },
   "sub-agents": { min: "0", max: "10", value: "1" },
@@ -48,10 +68,17 @@ const outputIds = [
 ];
 
 function createElement(id, attrs = {}) {
+  let textContent = "";
+
   return {
     id,
     ...attrs,
-    textContent: "",
+    get textContent() {
+      return textContent;
+    },
+    set textContent(value) {
+      textContent = String(value);
+    },
     attributes: {},
     listeners: {},
     style: {
@@ -113,24 +140,193 @@ function loadCalculator() {
   return { elements, presetButtons };
 }
 
-test("derives annual token volume from output tokens per second", () => {
+function formatTokens(millions) {
+  return `${decimal.format(millions)}M`;
+}
+
+function formatPercent(value) {
+  return `${percent.format(value)}%`;
+}
+
+function expectedValues({
+  agents,
+  subAgents,
+  tokens,
+  inPrice,
+  outPrice,
+  ratio,
+  cachedPct,
+  savingsPct,
+}) {
+  const outputM = (tokens * secondsPerYear) / 1_000_000;
+  const inputM = outputM * ratio;
+  const totalM = inputM + outputM;
+  const cached = cachedPct / 100;
+  const savings = savingsPct / 100;
+
+  const uncachedInputCost = inputM * (1 - cached) * inPrice;
+  const cachedInputCost = inputM * cached * inPrice * (1 - savings);
+  const outputCost = outputM * outPrice;
+  const perAgent = uncachedInputCost + cachedInputCost + outputCost;
+  const teamFactor = 1 + subAgents;
+  const annualCost = perAgent * agents * teamFactor;
+
+  return {
+    costDisplay: currency.format(annualCost),
+    ratioLabel: `(${ratio} : 1)`,
+    inputTokens: formatTokens(inputM),
+    outputTokens: formatTokens(outputM),
+    totalTokens: formatTokens(totalM),
+    uncachedLabel: cachedPct < 100 ? `(${formatPercent(100 - cachedPct)})` : "",
+    cachedLabel:
+      cachedPct > 0 ? `(${formatPercent(cachedPct)}, ${formatPercent(savingsPct)} off)` : "",
+    uncachedCost: compactCurrency.format(uncachedInputCost),
+    cachedCost: compactCurrency.format(cachedInputCost),
+    outputCost: compactCurrency.format(outputCost),
+    perAgent: compactCurrency.format(perAgent),
+    annual: compactCurrency.format(annualCost),
+    multiplier:
+      `${compactCurrency.format(perAgent)} × ${agents} agent${agents === 1 ? "" : "s"} × ${teamFactor}` +
+      ` (1 + ${subAgents} sub-agent${subAgents === 1 ? "" : "s"})`,
+  };
+}
+
+function assertMath(elements, inputs) {
+  const expected = expectedValues(inputs);
+
+  assert.equal(elements["cost-display"].textContent, expected.costDisplay);
+  assert.equal(elements["bd-ratio-label"].textContent, expected.ratioLabel);
+  assert.equal(elements["bd-input-tokens"].textContent, expected.inputTokens);
+  assert.equal(elements["bd-output-tokens"].textContent, expected.outputTokens);
+  assert.equal(elements["bd-total-tokens"].textContent, expected.totalTokens);
+  assert.equal(elements["bd-uncached-label"].textContent, expected.uncachedLabel);
+  assert.equal(elements["bd-cached-label"].textContent, expected.cachedLabel);
+  assert.equal(elements["bd-uncached"].textContent, expected.uncachedCost);
+  assert.equal(elements["bd-cached"].textContent, expected.cachedCost);
+  assert.equal(elements["bd-output-cost"].textContent, expected.outputCost);
+  assert.equal(elements["bd-per-agent"].textContent, expected.perAgent);
+  assert.equal(elements["bd-mult-label"].textContent, expected.multiplier);
+  assert.equal(elements["bd-annual"].textContent, expected.annual);
+}
+
+function updateCalculator(elements, values) {
+  for (const [id, value] of Object.entries(values)) {
+    elements[id].value = String(value);
+  }
+  elements.agents.listeners.input[0]();
+}
+
+test("derives default annual cost from output tokens per second", () => {
   const { elements } = loadCalculator();
 
-  assert.equal(elements["bd-output-tokens"].textContent, "788.4M");
-  assert.equal(elements["bd-input-tokens"].textContent, "7,884.0M");
-  assert.equal(elements["bd-total-tokens"].textContent, "8,672.4M");
-  assert.equal(elements["cost-display"].textContent, "$82,782");
+  assertMath(elements, {
+    agents: 1,
+    subAgents: 1,
+    tokens: 25,
+    inPrice: 5,
+    outPrice: 25,
+    ratio: 10,
+    cachedPct: 50,
+    savingsPct: 90,
+  });
 });
 
-test("Kimi K2.5 preset applies its official cache-hit rate", () => {
+test("calculates every breakdown row for a non-default scenario", () => {
+  const { elements } = loadCalculator();
+  const inputs = {
+    agents: 7,
+    subAgents: 3,
+    tokens: 123,
+    inPrice: 4.2,
+    outPrice: 17.5,
+    ratio: 6,
+    cachedPct: 35,
+    savingsPct: 62.5,
+  };
+
+  updateCalculator(elements, {
+    agents: inputs.agents,
+    "sub-agents": inputs.subAgents,
+    tokens: inputs.tokens,
+    "input-price": inputs.inPrice,
+    "output-price": inputs.outPrice,
+    ratio: inputs.ratio,
+    cached: inputs.cachedPct,
+    savings: inputs.savingsPct,
+  });
+
+  assertMath(elements, inputs);
+});
+
+test("calculates cache boundary cases", () => {
+  const { elements } = loadCalculator();
+
+  updateCalculator(elements, {
+    agents: 2,
+    "sub-agents": 0,
+    tokens: 40,
+    "input-price": 8,
+    "output-price": 20,
+    ratio: 4,
+    cached: 0,
+    savings: 90,
+  });
+  assertMath(elements, {
+    agents: 2,
+    subAgents: 0,
+    tokens: 40,
+    inPrice: 8,
+    outPrice: 20,
+    ratio: 4,
+    cachedPct: 0,
+    savingsPct: 90,
+  });
+
+  updateCalculator(elements, {
+    cached: 100,
+    savings: 100,
+  });
+  assertMath(elements, {
+    agents: 2,
+    subAgents: 0,
+    tokens: 40,
+    inPrice: 8,
+    outPrice: 20,
+    ratio: 4,
+    cachedPct: 100,
+    savingsPct: 100,
+  });
+});
+
+test("presets apply their pricing and recalculate annual cost", () => {
   const { elements, presetButtons } = loadCalculator();
-  const kimi = presetButtons.find((button) => button.dataset.preset === "kimi");
+  const presets = {
+    opus: { inPrice: 5, outPrice: 25, tokens: 25, savingsPct: 90 },
+    sonnet: { inPrice: 3, outPrice: 15, tokens: 50, savingsPct: 90 },
+    gpt: { inPrice: 2.5, outPrice: 15, tokens: 70, savingsPct: 90 },
+    gemini: { inPrice: 2, outPrice: 12, tokens: 85, savingsPct: 90 },
+    kimi: { inPrice: 0.6, outPrice: 3, tokens: 50, savingsPct: 100 * (1 - 0.1 / 0.6) },
+  };
 
-  kimi.listeners.click[0]();
+  for (const [preset, values] of Object.entries(presets)) {
+    const button = presetButtons.find((candidate) => candidate.dataset.preset === preset);
 
-  assert.equal(elements["input-price-value"].textContent, "$0.60");
-  assert.equal(elements["output-price-value"].textContent, "$3.00");
-  assert.equal(elements["savings-value"].textContent, "83.3%");
-  assert.equal(elements["bd-cached-label"].textContent, "(50%, 83.3% off)");
-  assert.equal(elements["cost-display"].textContent, "$20,498");
+    button.listeners.click[0]();
+
+    assertMath(elements, {
+      agents: 1,
+      subAgents: 1,
+      tokens: values.tokens,
+      inPrice: values.inPrice,
+      outPrice: values.outPrice,
+      ratio: 10,
+      cachedPct: 50,
+      savingsPct: values.savingsPct,
+    });
+    assert.equal(elements["input-price-value"].textContent, `$${values.inPrice.toFixed(2)}`);
+    assert.equal(elements["output-price-value"].textContent, `$${values.outPrice.toFixed(2)}`);
+    assert.equal(elements["tokens-value"].textContent, String(values.tokens));
+    assert.equal(elements["savings-value"].textContent, formatPercent(values.savingsPct));
+    assert.equal(button.attributes["aria-pressed"], "true");
+  }
 });
