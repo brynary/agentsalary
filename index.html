@@ -405,6 +405,7 @@
       });
       const fmtTokens = (m) => `${fmtTok.format(m)}M`;
       const fmtPctText = (pct) => `${fmtPct.format(pct)}%`;
+      const fmtCost = (n) => (n >= 1_000_000 ? fmtK.format(n) : fmt.format(n));
 
       const sliders = {
         agents: $("agents"),
@@ -524,7 +525,7 @@
         const annualCost =
           (uncachedInCost + cachedInCost + outputCost) * agents * (1 + subAgents);
 
-        $("cost-display").textContent = fmt.format(annualCost);
+        $("cost-display").textContent = fmtCost(annualCost);
 
         $("agents-value").textContent = agents;
         $("sub-agents-value").textContent = subAgents;

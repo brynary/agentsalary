@@ -194,7 +194,8 @@ function expectedValues({
   const annualCost = perAgent * agents * teamFactor;
 
   return {
-    costDisplay: currency.format(annualCost),
+    costDisplay:
+      annualCost >= 1_000_000 ? compactCurrency.format(annualCost) : currency.format(annualCost),
     ratioLabel: `(${ratio} : 1)`,
     inputTokens: formatTokens(inputM),
     outputTokens: formatTokens(outputM),
