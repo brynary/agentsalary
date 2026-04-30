@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en" class="antialiased">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Agent salary</title>
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style type="text/tailwindcss">
+      @theme {
+        --font-sans: "InterVariable", sans-serif;
+        --font-sans--font-feature-settings: "cv02", "cv03", "cv04", "cv11", "ss01";
+      }
+
+      input[type="range"] {
+        appearance: none;
+        background: transparent;
+        cursor: pointer;
+        width: 100%;
+        height: 1.5rem;
+        display: block;
+      }
+      input[type="range"]:focus { outline: none; }
+
+      input[type="range"]::-webkit-slider-runnable-track {
+        height: 0.375rem;
+        border-radius: 9999px;
+        background: linear-gradient(
+          to right,
+          var(--color-stone-900) var(--fill, 0%),
+          var(--color-stone-200) var(--fill, 0%)
+        );
+      }
+      input[type="range"]::-moz-range-track {
+        height: 0.375rem;
+        border-radius: 9999px;
+        background: linear-gradient(
+          to right,
+          var(--color-stone-900) var(--fill, 0%),
+          var(--color-stone-200) var(--fill, 0%)
+        );
+      }
+
+      input[type="range"]::-webkit-slider-thumb {
+        appearance: none;
+        width: 1.125rem;
+        height: 1.125rem;
+        border-radius: 9999px;
+        background: var(--color-stone-900);
+        margin-top: -0.375rem;
+        box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.12);
+      }
+      input[type="range"]::-moz-range-thumb {
+        width: 1.125rem;
+        height: 1.125rem;
+        border-radius: 9999px;
+        background: var(--color-stone-900);
+        border: none;
+        box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.12);
+      }
+
+      input[type="range"]:focus-visible::-webkit-slider-thumb {
+        box-shadow: 0 0 0 4px var(--color-stone-300), 0 1px 2px 0 rgb(0 0 0 / 0.12);
+      }
+      input[type="range"]:focus-visible::-moz-range-thumb {
+        box-shadow: 0 0 0 4px var(--color-stone-300), 0 1px 2px 0 rgb(0 0 0 / 0.12);
+      }
+
+      summary { list-style: none; }
+      summary::-webkit-details-marker { display: none; }
+    </style>
+  </head>
+  <body class="min-h-dvh bg-stone-50 font-sans text-stone-900">
+    <main class="isolate mx-auto max-w-xl px-6 py-16 sm:py-24">
+      <p class="text-sm font-medium text-stone-500">Agent salary</p>
+
+      <div class="mt-10">
+        <div
+          id="cost-display"
+          class="text-7xl font-semibold tracking-tight tabular-nums sm:text-8xl"
+        >
+          $7,526
+        </div>
+        <p class="mt-4 max-w-prose text-pretty text-stone-500">
+          Annual cost to run
+          <span id="ctx-agents" class="text-stone-900 tabular-nums">1</span>
+          <span id="ctx-agent-word">agent</span>
+          at
+          <span id="ctx-tokens" class="text-stone-900 tabular-nums">25</span>
+          tokens per second, 24/7.
+        </p>
+      </div>
+
+      <div class="mt-16 space-y-8">
+        <div class="space-y-3">
+          <div class="flex items-baseline justify-between">
+            <label for="agents" class="text-sm font-medium text-stone-700">Agents hired</label>
+            <span id="agents-value" class="text-sm font-medium tabular-nums">1</span>
+          </div>
+          <input type="range" id="agents" name="agents" min="1" max="100" step="1" value="1" />
+        </div>
+
+        <div class="space-y-3">
+          <div class="flex items-baseline justify-between">
+            <label for="sub-agents" class="text-sm font-medium text-stone-700">Average sub-agents</label>
+            <span id="sub-agents-value" class="text-sm font-medium tabular-nums">1</span>
+          </div>
+          <input type="range" id="sub-agents" name="sub-agents" min="0" max="10" step="1" value="1" />
+        </div>
+
+        <div class="space-y-3">
+          <div class="text-sm font-medium text-stone-700">Model</div>
+          <div class="flex flex-wrap gap-2">
+            <button
+              type="button"
+              data-preset="opus"
+              aria-pressed="true"
+              class="rounded-full px-3 py-1.5 text-sm font-medium text-stone-700 ring-1 ring-stone-200 ring-inset hover:bg-stone-100 aria-pressed:bg-stone-900 aria-pressed:text-white aria-pressed:ring-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900"
+            >
+              Claude Opus
+            </button>
+            <button
+              type="button"
+              data-preset="sonnet"
+              aria-pressed="false"
+              class="rounded-full px-3 py-1.5 text-sm font-medium text-stone-700 ring-1 ring-stone-200 ring-inset hover:bg-stone-100 aria-pressed:bg-stone-900 aria-pressed:text-white aria-pressed:ring-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900"
+            >
+              Claude Sonnet
+            </button>
+            <button
+              type="button"
+              data-preset="gpt"
+              aria-pressed="false"
+              class="rounded-full px-3 py-1.5 text-sm font-medium text-stone-700 ring-1 ring-stone-200 ring-inset hover:bg-stone-100 aria-pressed:bg-stone-900 aria-pressed:text-white aria-pressed:ring-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900"
+            >
+              GPT
+            </button>
+            <button
+              type="button"
+              data-preset="gemini"
+              aria-pressed="false"
+              class="rounded-full px-3 py-1.5 text-sm font-medium text-stone-700 ring-1 ring-stone-200 ring-inset hover:bg-stone-100 aria-pressed:bg-stone-900 aria-pressed:text-white aria-pressed:ring-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900"
+            >
+              Gemini
+            </button>
+            <button
+              type="button"
+              data-preset="kimi"
+              aria-pressed="false"
+              class="rounded-full px-3 py-1.5 text-sm font-medium text-stone-700 ring-1 ring-stone-200 ring-inset hover:bg-stone-100 aria-pressed:bg-stone-900 aria-pressed:text-white aria-pressed:ring-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900"
+            >
+              Kimi
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <div class="flex items-baseline justify-between">
+            <label
+              for="tokens"
+              class="inline-flex items-center gap-1.5 text-sm font-medium text-stone-700"
+            >
+              Average tokens per second
+              <span
+                class="cursor-help text-stone-400"
+                title="Per agent / sub-agent"
+                aria-label="Per agent / sub-agent"
+              >
+                <svg class="size-3.5" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.5" />
+                  <path
+                    d="M8 7.5v3.5M8 5.25v.01"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </span>
+            </label>
+            <span id="tokens-value" class="text-sm font-medium tabular-nums">25</span>
+          </div>
+          <input type="range" id="tokens" name="tokens" min="10" max="1000" step="1" value="25" />
+        </div>
+
+        <div class="space-y-3">
+          <div class="flex items-baseline justify-between">
+            <label for="input-price" class="text-sm font-medium text-stone-700">
+              Input price <span class="text-stone-400">/ Mtok</span>
+            </label>
+            <span id="input-price-value" class="text-sm font-medium tabular-nums">$5.00</span>
+          </div>
+          <input
+            type="range"
+            id="input-price"
+            name="input-price"
+            min="0"
+            max="30"
+            step="0.1"
+            value="5"
+          />
+        </div>
+
+        <div class="space-y-3">
+          <div class="flex items-baseline justify-between">
+            <label for="output-price" class="text-sm font-medium text-stone-700">
+              Output price <span class="text-stone-400">/ Mtok</span>
+            </label>
+            <span id="output-price-value" class="text-sm font-medium tabular-nums">$25.00</span>
+          </div>
+          <input
+            type="range"
+            id="output-price"
+            name="output-price"
+            min="0"
+            max="100"
+            step="0.5"
+            value="25"
+          />
+        </div>
+      </div>
+
+      <details class="group mt-12 border-t border-stone-200 pt-8">
+        <summary
+          class="flex cursor-pointer items-center gap-2 text-sm font-medium text-stone-500"
+        >
+          <svg
+            class="size-3.5 transition-transform group-open:rotate-90"
+            viewBox="0 0 16 16"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M6 4l4 4-4 4"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+          Advanced
+        </summary>
+
+        <div class="mt-8 space-y-8">
+          <div class="space-y-3">
+            <div class="flex items-baseline justify-between">
+              <label for="ratio" class="text-sm font-medium text-stone-700">
+                Input : output ratio
+              </label>
+              <span id="ratio-value" class="text-sm font-medium tabular-nums">10 : 1</span>
+            </div>
+            <input type="range" id="ratio" name="ratio" min="1" max="20" step="1" value="10" />
+          </div>
+
+          <div class="space-y-3">
+            <div class="flex items-baseline justify-between">
+              <label for="cached" class="text-sm font-medium text-stone-700">Cached input</label>
+              <span id="cached-value" class="text-sm font-medium tabular-nums">50%</span>
+            </div>
+            <input type="range" id="cached" name="cached" min="0" max="100" step="1" value="50" />
+          </div>
+
+          <div class="space-y-3">
+            <div class="flex items-baseline justify-between">
+              <label for="savings" class="text-sm font-medium text-stone-700">Cache savings</label>
+              <span id="savings-value" class="text-sm font-medium tabular-nums">90%</span>
+            </div>
+            <input type="range" id="savings" name="savings" min="0" max="100" step="1" value="90" />
+          </div>
+        </div>
+      </details>
+    </main>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const fmt = new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD",
+        maximumFractionDigits: 0,
+      });
+
+      const sliders = {
+        agents: $("agents"),
+        subAgents: $("sub-agents"),
+        tokens: $("tokens"),
+        inPrice: $("input-price"),
+        outPrice: $("output-price"),
+        ratio: $("ratio"),
+        cached: $("cached"),
+        savings: $("savings"),
+      };
+
+      const presets = {
+        opus: { inPrice: 5.0, outPrice: 25.0, tokens: 25 },
+        sonnet: { inPrice: 3.0, outPrice: 15.0, tokens: 50 },
+        gpt: { inPrice: 2.5, outPrice: 15.0, tokens: 70 },
+        gemini: { inPrice: 2.0, outPrice: 12.0, tokens: 85 },
+        kimi: { inPrice: 0.6, outPrice: 3.0, tokens: 50 },
+      };
+
+      const presetButtons = document.querySelectorAll("[data-preset]");
+
+      function activePreset() {
+        const inP = +sliders.inPrice.value;
+        const outP = +sliders.outPrice.value;
+        const tps = +sliders.tokens.value;
+        for (const [key, p] of Object.entries(presets)) {
+          if (p.inPrice === inP && p.outPrice === outP && p.tokens === tps) return key;
+        }
+        return null;
+      }
+
+      function syncPresetButtons() {
+        const active = activePreset();
+        presetButtons.forEach((btn) => {
+          btn.setAttribute("aria-pressed", btn.dataset.preset === active ? "true" : "false");
+        });
+      }
+
+      presetButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const p = presets[btn.dataset.preset];
+          sliders.inPrice.value = p.inPrice;
+          sliders.outPrice.value = p.outPrice;
+          sliders.tokens.value = p.tokens;
+          update();
+        });
+      });
+
+      function setFill(slider) {
+        const min = +slider.min;
+        const max = +slider.max;
+        const pct = ((+slider.value - min) / (max - min)) * 100;
+        slider.style.setProperty("--fill", `${pct}%`);
+      }
+
+      function update() {
+        const agents = +sliders.agents.value;
+        const subAgents = +sliders.subAgents.value;
+        const tokensPerSec = +sliders.tokens.value;
+        const inPrice = +sliders.inPrice.value;
+        const outPrice = +sliders.outPrice.value;
+        const ratio = +sliders.ratio.value;
+        const cached = +sliders.cached.value / 100;
+        const savings = +sliders.savings.value / 100;
+
+        const totalM = (tokensPerSec * 86400 * 365) / 1_000_000;
+        const inputM = (totalM * ratio) / (ratio + 1);
+        const outputM = totalM / (ratio + 1);
+
+        const uncachedInCost = inputM * (1 - cached) * inPrice;
+        const cachedInCost = inputM * cached * inPrice * (1 - savings);
+        const outputCost = outputM * outPrice;
+
+        const annualCost =
+          (uncachedInCost + cachedInCost + outputCost) * agents * (1 + subAgents);
+
+        $("cost-display").textContent = fmt.format(annualCost);
+
+        $("agents-value").textContent = agents;
+        $("sub-agents-value").textContent = subAgents;
+        $("tokens-value").textContent = tokensPerSec;
+        $("input-price-value").textContent = `$${inPrice.toFixed(2)}`;
+        $("output-price-value").textContent = `$${outPrice.toFixed(2)}`;
+        $("ratio-value").textContent = `${ratio} : 1`;
+        $("cached-value").textContent = `${+sliders.cached.value}%`;
+        $("savings-value").textContent = `${+sliders.savings.value}%`;
+
+        $("ctx-agents").textContent = agents;
+        $("ctx-agent-word").textContent = agents === 1 ? "agent" : "agents";
+        $("ctx-tokens").textContent = tokensPerSec;
+
+        Object.values(sliders).forEach(setFill);
+        syncPresetButtons();
+      }
+
+      Object.values(sliders).forEach((s) => s.addEventListener("input", update));
+      update();
+    </script>
+  </body>
+</html>
