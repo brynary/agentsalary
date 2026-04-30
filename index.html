@@ -89,6 +89,86 @@
           <span id="ctx-tokens" class="text-stone-900 tabular-nums">25</span>
           tokens per second, 24/7.
         </p>
+
+        <details class="group mt-6">
+          <summary
+            class="inline-flex cursor-pointer items-center gap-2 text-sm text-stone-500 hover:text-stone-900"
+          >
+            <svg
+              class="size-3.5 transition-transform group-open:rotate-90"
+              viewBox="0 0 16 16"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M6 4l4 4-4 4"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+            Show breakdown
+          </summary>
+
+          <div class="mt-5 space-y-5 text-sm tabular-nums">
+            <dl class="space-y-2">
+              <div class="text-xs font-medium tracking-wide text-stone-400 uppercase">
+                Tokens / agent / year
+              </div>
+              <div class="flex justify-between">
+                <dt class="text-stone-500">
+                  Input <span class="text-stone-400" id="bd-ratio-label"></span>
+                </dt>
+                <dd id="bd-input-tokens"></dd>
+              </div>
+              <div class="flex justify-between">
+                <dt class="text-stone-500">Output</dt>
+                <dd id="bd-output-tokens"></dd>
+              </div>
+              <div class="flex justify-between border-t border-stone-200 pt-2">
+                <dt class="font-medium text-stone-700">Total</dt>
+                <dd id="bd-total-tokens" class="font-medium"></dd>
+              </div>
+            </dl>
+
+            <dl class="space-y-2">
+              <div class="text-xs font-medium tracking-wide text-stone-400 uppercase">
+                Cost / agent / year
+              </div>
+              <div class="flex justify-between">
+                <dt class="text-stone-500">
+                  Uncached input <span class="text-stone-400" id="bd-uncached-label"></span>
+                </dt>
+                <dd id="bd-uncached"></dd>
+              </div>
+              <div class="flex justify-between">
+                <dt class="text-stone-500">
+                  Cached input <span class="text-stone-400" id="bd-cached-label"></span>
+                </dt>
+                <dd id="bd-cached"></dd>
+              </div>
+              <div class="flex justify-between">
+                <dt class="text-stone-500">Output</dt>
+                <dd id="bd-output-cost"></dd>
+              </div>
+              <div class="flex justify-between border-t border-stone-200 pt-2">
+                <dt class="font-medium text-stone-700">Per agent</dt>
+                <dd id="bd-per-agent" class="font-medium"></dd>
+              </div>
+            </dl>
+
+            <dl class="space-y-2">
+              <div class="text-xs font-medium tracking-wide text-stone-400 uppercase">
+                Annual total
+              </div>
+              <div class="flex justify-between">
+                <dt class="text-stone-500" id="bd-mult-label"></dt>
+                <dd id="bd-annual" class="font-medium"></dd>
+              </div>
+            </dl>
+          </div>
+        </details>
       </div>
 
       <div class="mt-16 space-y-8">
@@ -268,6 +348,20 @@
           </div>
         </div>
       </details>
+
+      <div class="mt-8 text-right">
+        <button
+          type="button"
+          id="reset"
+          class="relative text-sm text-stone-500 hover:text-stone-900"
+        >
+          Reset
+          <span
+            class="pointer-fine:hidden absolute top-1/2 left-1/2 size-[max(100%,3rem)] -translate-1/2"
+            aria-hidden="true"
+          ></span>
+        </button>
+      </div>
     </main>
 
     <script>
@@ -277,6 +371,17 @@
         currency: "USD",
         maximumFractionDigits: 0,
       });
+      const fmtK = new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD",
+        notation: "compact",
+        maximumFractionDigits: 1,
+      });
+      const fmtTok = new Intl.NumberFormat("en-US", {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1,
+      });
+      const fmtTokens = (m) => `${fmtTok.format(m)}M`;
 
       const sliders = {
         agents: $("agents"),
@@ -288,6 +393,36 @@
         cached: $("cached"),
         savings: $("savings"),
       };
+
+      const paramMap = [
+        ["agents", "agents", 1],
+        ["sub-agents", "sub", 1],
+        ["tokens", "tps", 25],
+        ["input-price", "in", 5],
+        ["output-price", "out", 25],
+        ["ratio", "ratio", 10],
+        ["cached", "cached", 50],
+        ["savings", "savings", 90],
+      ];
+
+      function applyParams() {
+        const params = new URLSearchParams(window.location.search);
+        for (const [id, key] of paramMap) {
+          const v = params.get(key);
+          if (v !== null) $(id).value = v;
+        }
+      }
+
+      function writeParams() {
+        const params = new URLSearchParams();
+        for (const [id, key, def] of paramMap) {
+          const v = +$(id).value;
+          if (v !== def) params.set(key, String(v));
+        }
+        const qs = params.toString();
+        const url = (qs ? `?${qs}` : window.location.pathname) + window.location.hash;
+        history.replaceState(null, "", url);
+      }
 
       const presets = {
         opus: { inPrice: 5.0, outPrice: 25.0, tokens: 25 },
@@ -369,11 +504,44 @@
         $("ctx-agent-word").textContent = agents === 1 ? "agent" : "agents";
         $("ctx-tokens").textContent = tokensPerSec;
 
+        const perAgent = uncachedInCost + cachedInCost + outputCost;
+        const cachedPct = +sliders.cached.value;
+        const savingsPct = +sliders.savings.value;
+
+        $("bd-ratio-label").textContent = `(${ratio} : 1)`;
+        $("bd-input-tokens").textContent = fmtTokens(inputM);
+        $("bd-output-tokens").textContent = fmtTokens(outputM);
+        $("bd-total-tokens").textContent = fmtTokens(totalM);
+
+        $("bd-uncached-label").textContent = cachedPct < 100 ? `(${100 - cachedPct}%)` : "";
+        $("bd-cached-label").textContent =
+          cachedPct > 0 ? `(${cachedPct}%, ${savingsPct}% off)` : "";
+        $("bd-uncached").textContent = fmtK.format(uncachedInCost);
+        $("bd-cached").textContent = fmtK.format(cachedInCost);
+        $("bd-output-cost").textContent = fmtK.format(outputCost);
+        $("bd-per-agent").textContent = fmtK.format(perAgent);
+
+        const teamFactor = 1 + subAgents;
+        $("bd-mult-label").textContent =
+          `${fmtK.format(perAgent)} × ${agents} agent${agents === 1 ? "" : "s"} × ${teamFactor}` +
+          ` (1 + ${subAgents} sub-agent${subAgents === 1 ? "" : "s"})`;
+        $("bd-annual").textContent = fmtK.format(annualCost);
+
         Object.values(sliders).forEach(setFill);
         syncPresetButtons();
+        writeParams();
       }
 
       Object.values(sliders).forEach((s) => s.addEventListener("input", update));
+
+      $("reset").addEventListener("click", () => {
+        for (const [id, , def] of paramMap) {
+          $(id).value = def;
+        }
+        update();
+      });
+
+      applyParams();
       update();
     </script>
   </body>
