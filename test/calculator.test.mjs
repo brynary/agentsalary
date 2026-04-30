@@ -29,7 +29,7 @@ const percent = new Intl.NumberFormat("en-US", {
 const sliderDefaults = {
   agents: { min: "1", max: "100", value: "1" },
   "sub-agents": { min: "0", max: "10", value: "1" },
-  tokens: { min: "10", max: "1000", step: "0.1", value: "25" },
+  tokens: { min: "10", max: "1000", step: "0.1", value: "47" },
   "input-price": { min: "0", max: "30", step: "0.01", value: "5" },
   "output-price": { min: "0", max: "100", step: "0.01", value: "25" },
   ratio: { min: "1", max: "20", value: "10" },
@@ -225,7 +225,7 @@ test("derives default annual cost from output tokens per second", () => {
   assertMath(elements, {
     agents: 1,
     subAgents: 1,
-    tokens: 25,
+    tokens: 47,
     inPrice: 5,
     outPrice: 25,
     ratio: 10,
@@ -308,11 +308,11 @@ test("renders a model button for every supported preset", () => {
 test("presets apply their pricing and recalculate annual cost", () => {
   const { elements, presetButtons } = loadCalculator();
   const presets = {
-    opus: { inPrice: 5, outPrice: 25, tokens: 25, savingsPct: 90 },
-    sonnet: { inPrice: 3, outPrice: 15, tokens: 50, savingsPct: 90 },
-    gpt: { inPrice: 2.5, outPrice: 15, tokens: 70, savingsPct: 90 },
-    gemini: { inPrice: 2, outPrice: 12, tokens: 85, savingsPct: 90 },
-    kimi: { inPrice: 0.6, outPrice: 3, tokens: 50, savingsPct: 100 * (1 - 0.1 / 0.6) },
+    opus: { inPrice: 5, outPrice: 25, tokens: 47, savingsPct: 90 },
+    sonnet: { inPrice: 3, outPrice: 15, tokens: 51.5, savingsPct: 90 },
+    gpt: { inPrice: 2.5, outPrice: 15, tokens: 76.6, savingsPct: 90 },
+    gemini: { inPrice: 2, outPrice: 12, tokens: 121.4, savingsPct: 90 },
+    kimi: { inPrice: 0.6, outPrice: 3, tokens: 35.7, savingsPct: 100 * (1 - 0.1 / 0.6) },
     qwen: { inPrice: 0.3, outPrice: 1.5, tokens: 147.9, savingsPct: 0 },
     deepseek: { inPrice: 0.14, outPrice: 0.28, tokens: 83.6, savingsPct: 98 },
   };

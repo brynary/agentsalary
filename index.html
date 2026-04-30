@@ -79,7 +79,7 @@
           id="cost-display"
           class="text-7xl font-semibold tracking-tight tabular-nums sm:text-8xl"
         >
-          $82,782
+          $155,630
         </div>
         <p class="mt-4 max-w-prose text-pretty text-stone-500">
           Annual cost to run
@@ -89,7 +89,7 @@
           <span id="ctx-sub-agents" class="text-stone-900 tabular-nums">1</span>
           <span id="ctx-sub-agent-word">sub-agent</span>
           at
-          <span id="ctx-tokens" class="text-stone-900 tabular-nums">25</span>
+          <span id="ctx-tokens" class="text-stone-900 tabular-nums">47</span>
           output tokens per second each, 24/7.
         </p>
 
@@ -276,9 +276,9 @@
                 </svg>
               </span>
             </label>
-            <span id="tokens-value" class="text-sm font-medium tabular-nums">25</span>
+            <span id="tokens-value" class="text-sm font-medium tabular-nums">47</span>
           </div>
-          <input type="range" id="tokens" name="tokens" min="10" max="1000" step="0.1" value="25" />
+          <input type="range" id="tokens" name="tokens" min="10" max="1000" step="0.1" value="47" />
         </div>
 
         <div class="space-y-3">
@@ -420,7 +420,7 @@
       const paramMap = [
         ["agents", "agents", 1],
         ["sub-agents", "sub", 1],
-        ["tokens", "tps", 25],
+        ["tokens", "tps", 47],
         ["input-price", "in", 5],
         ["output-price", "out", 25],
         ["ratio", "ratio", 10],
@@ -448,11 +448,11 @@
       }
 
       const presets = {
-        opus: { inPrice: 5.0, outPrice: 25.0, tokens: 25, savings: 90 },
-        sonnet: { inPrice: 3.0, outPrice: 15.0, tokens: 50, savings: 90 },
-        gpt: { inPrice: 2.5, outPrice: 15.0, tokens: 70, savings: 90 },
-        gemini: { inPrice: 2.0, outPrice: 12.0, tokens: 85, savings: 90 },
-        kimi: { inPrice: 0.6, outPrice: 3.0, tokens: 50, savings: 100 * (1 - 0.1 / 0.6) },
+        opus: { inPrice: 5.0, outPrice: 25.0, tokens: 47, savings: 90 },
+        sonnet: { inPrice: 3.0, outPrice: 15.0, tokens: 51.5, savings: 90 },
+        gpt: { inPrice: 2.5, outPrice: 15.0, tokens: 76.6, savings: 90 },
+        gemini: { inPrice: 2.0, outPrice: 12.0, tokens: 121.4, savings: 90 },
+        kimi: { inPrice: 0.6, outPrice: 3.0, tokens: 35.7, savings: 100 * (1 - 0.1 / 0.6) },
         qwen: { inPrice: 0.3, outPrice: 1.5, tokens: 147.9, savings: 0 },
         deepseek: { inPrice: 0.14, outPrice: 0.28, tokens: 83.6, savings: 98 },
       };
