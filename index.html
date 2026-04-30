@@ -79,15 +79,18 @@
           id="cost-display"
           class="text-7xl font-semibold tracking-tight tabular-nums sm:text-8xl"
         >
-          $7,526
+          $82,782
         </div>
         <p class="mt-4 max-w-prose text-pretty text-stone-500">
           Annual cost to run
           <span id="ctx-agents" class="text-stone-900 tabular-nums">1</span>
           <span id="ctx-agent-word">agent</span>
+          with an average of
+          <span id="ctx-sub-agents" class="text-stone-900 tabular-nums">1</span>
+          <span id="ctx-sub-agent-word">sub-agent</span>
           at
           <span id="ctx-tokens" class="text-stone-900 tabular-nums">25</span>
-          tokens per second, 24/7.
+          output tokens per second each, 24/7.
         </p>
 
         <details class="group mt-6">
@@ -197,7 +200,7 @@
               aria-pressed="true"
               class="rounded-full px-3 py-1.5 text-sm font-medium text-stone-700 ring-1 ring-stone-200 ring-inset hover:bg-stone-100 aria-pressed:bg-stone-900 aria-pressed:text-white aria-pressed:ring-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900"
             >
-              Claude Opus
+              Claude Opus 4.7
             </button>
             <button
               type="button"
@@ -205,7 +208,7 @@
               aria-pressed="false"
               class="rounded-full px-3 py-1.5 text-sm font-medium text-stone-700 ring-1 ring-stone-200 ring-inset hover:bg-stone-100 aria-pressed:bg-stone-900 aria-pressed:text-white aria-pressed:ring-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900"
             >
-              Claude Sonnet
+              Claude Sonnet 4.6
             </button>
             <button
               type="button"
@@ -213,7 +216,7 @@
               aria-pressed="false"
               class="rounded-full px-3 py-1.5 text-sm font-medium text-stone-700 ring-1 ring-stone-200 ring-inset hover:bg-stone-100 aria-pressed:bg-stone-900 aria-pressed:text-white aria-pressed:ring-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900"
             >
-              GPT
+              GPT-5.4
             </button>
             <button
               type="button"
@@ -221,7 +224,7 @@
               aria-pressed="false"
               class="rounded-full px-3 py-1.5 text-sm font-medium text-stone-700 ring-1 ring-stone-200 ring-inset hover:bg-stone-100 aria-pressed:bg-stone-900 aria-pressed:text-white aria-pressed:ring-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900"
             >
-              Gemini
+              Gemini 3.1 Pro
             </button>
             <button
               type="button"
@@ -229,7 +232,7 @@
               aria-pressed="false"
               class="rounded-full px-3 py-1.5 text-sm font-medium text-stone-700 ring-1 ring-stone-200 ring-inset hover:bg-stone-100 aria-pressed:bg-stone-900 aria-pressed:text-white aria-pressed:ring-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-900"
             >
-              Kimi
+              Kimi K2.5
             </button>
           </div>
         </div>
@@ -240,7 +243,7 @@
               for="tokens"
               class="inline-flex items-center gap-1.5 text-sm font-medium text-stone-700"
             >
-              Average tokens per second
+              Average output tokens per second
               <span
                 class="cursor-help text-stone-400"
                 title="Per agent / sub-agent"
@@ -344,7 +347,7 @@
               <label for="savings" class="text-sm font-medium text-stone-700">Cache savings</label>
               <span id="savings-value" class="text-sm font-medium tabular-nums">90%</span>
             </div>
-            <input type="range" id="savings" name="savings" min="0" max="100" step="1" value="90" />
+            <input type="range" id="savings" name="savings" min="0" max="100" step="0.1" value="90" />
           </div>
         </div>
       </details>
@@ -381,7 +384,11 @@
         minimumFractionDigits: 1,
         maximumFractionDigits: 1,
       });
+      const fmtPct = new Intl.NumberFormat("en-US", {
+        maximumFractionDigits: 1,
+      });
       const fmtTokens = (m) => `${fmtTok.format(m)}M`;
+      const fmtPctText = (pct) => `${fmtPct.format(pct)}%`;
 
       const sliders = {
         agents: $("agents"),
@@ -425,11 +432,11 @@
       }
 
       const presets = {
-        opus: { inPrice: 5.0, outPrice: 25.0, tokens: 25 },
-        sonnet: { inPrice: 3.0, outPrice: 15.0, tokens: 50 },
-        gpt: { inPrice: 2.5, outPrice: 15.0, tokens: 70 },
-        gemini: { inPrice: 2.0, outPrice: 12.0, tokens: 85 },
-        kimi: { inPrice: 0.6, outPrice: 3.0, tokens: 50 },
+        opus: { inPrice: 5.0, outPrice: 25.0, tokens: 25, savings: 90 },
+        sonnet: { inPrice: 3.0, outPrice: 15.0, tokens: 50, savings: 90 },
+        gpt: { inPrice: 2.5, outPrice: 15.0, tokens: 70, savings: 90 },
+        gemini: { inPrice: 2.0, outPrice: 12.0, tokens: 85, savings: 90 },
+        kimi: { inPrice: 0.6, outPrice: 3.0, tokens: 50, savings: 100 * (1 - 0.1 / 0.6) },
       };
 
       const presetButtons = document.querySelectorAll("[data-preset]");
@@ -438,8 +445,16 @@
         const inP = +sliders.inPrice.value;
         const outP = +sliders.outPrice.value;
         const tps = +sliders.tokens.value;
+        const savings = +sliders.savings.value;
         for (const [key, p] of Object.entries(presets)) {
-          if (p.inPrice === inP && p.outPrice === outP && p.tokens === tps) return key;
+          if (
+            p.inPrice === inP &&
+            p.outPrice === outP &&
+            p.tokens === tps &&
+            Math.abs(p.savings - savings) < 0.01
+          ) {
+            return key;
+          }
         }
         return null;
       }
@@ -457,6 +472,7 @@
           sliders.inPrice.value = p.inPrice;
           sliders.outPrice.value = p.outPrice;
           sliders.tokens.value = p.tokens;
+          sliders.savings.value = p.savings;
           update();
         });
       });
@@ -478,9 +494,9 @@
         const cached = +sliders.cached.value / 100;
         const savings = +sliders.savings.value / 100;
 
-        const totalM = (tokensPerSec * 86400 * 365) / 1_000_000;
-        const inputM = (totalM * ratio) / (ratio + 1);
-        const outputM = totalM / (ratio + 1);
+        const outputM = (tokensPerSec * 86400 * 365) / 1_000_000;
+        const inputM = outputM * ratio;
+        const totalM = inputM + outputM;
 
         const uncachedInCost = inputM * (1 - cached) * inPrice;
         const cachedInCost = inputM * cached * inPrice * (1 - savings);
@@ -497,11 +513,13 @@
         $("input-price-value").textContent = `$${inPrice.toFixed(2)}`;
         $("output-price-value").textContent = `$${outPrice.toFixed(2)}`;
         $("ratio-value").textContent = `${ratio} : 1`;
-        $("cached-value").textContent = `${+sliders.cached.value}%`;
-        $("savings-value").textContent = `${+sliders.savings.value}%`;
+        $("cached-value").textContent = fmtPctText(+sliders.cached.value);
+        $("savings-value").textContent = fmtPctText(+sliders.savings.value);
 
         $("ctx-agents").textContent = agents;
         $("ctx-agent-word").textContent = agents === 1 ? "agent" : "agents";
+        $("ctx-sub-agents").textContent = subAgents;
+        $("ctx-sub-agent-word").textContent = subAgents === 1 ? "sub-agent" : "sub-agents";
         $("ctx-tokens").textContent = tokensPerSec;
 
         const perAgent = uncachedInCost + cachedInCost + outputCost;
@@ -513,9 +531,10 @@
         $("bd-output-tokens").textContent = fmtTokens(outputM);
         $("bd-total-tokens").textContent = fmtTokens(totalM);
 
-        $("bd-uncached-label").textContent = cachedPct < 100 ? `(${100 - cachedPct}%)` : "";
+        $("bd-uncached-label").textContent =
+          cachedPct < 100 ? `(${fmtPctText(100 - cachedPct)})` : "";
         $("bd-cached-label").textContent =
-          cachedPct > 0 ? `(${cachedPct}%, ${savingsPct}% off)` : "";
+          cachedPct > 0 ? `(${fmtPctText(cachedPct)}, ${fmtPctText(savingsPct)} off)` : "";
         $("bd-uncached").textContent = fmtK.format(uncachedInCost);
         $("bd-cached").textContent = fmtK.format(cachedInCost);
         $("bd-output-cost").textContent = fmtK.format(outputCost);
