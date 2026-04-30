@@ -29,13 +29,16 @@ const percent = new Intl.NumberFormat("en-US", {
 const sliderDefaults = {
   agents: { min: "1", max: "100", value: "1" },
   "sub-agents": { min: "0", max: "10", value: "1" },
-  tokens: { min: "10", max: "1000", value: "25" },
-  "input-price": { min: "0", max: "30", value: "5" },
-  "output-price": { min: "0", max: "100", value: "25" },
+  tokens: { min: "10", max: "1000", step: "0.1", value: "25" },
+  "input-price": { min: "0", max: "30", step: "0.01", value: "5" },
+  "output-price": { min: "0", max: "100", step: "0.01", value: "25" },
   ratio: { min: "1", max: "20", value: "10" },
   cached: { min: "0", max: "100", value: "50" },
   savings: { min: "0", max: "100", value: "90" },
 };
+
+const expectedPresetKeys = ["opus", "sonnet", "gpt", "gemini", "kimi", "qwen", "deepseek"];
+const renderedPresetKeys = [...html.matchAll(/data-preset="([^"]+)"/g)].map((match) => match[1]);
 
 const outputIds = [
   "cost-display",
@@ -108,7 +111,7 @@ function loadCalculator() {
     elements[id] ||= createElement(id);
   }
 
-  const presetButtons = ["opus", "sonnet", "gpt", "gemini", "kimi"].map((preset) =>
+  const presetButtons = renderedPresetKeys.map((preset) =>
     createElement(`preset-${preset}`, { dataset: { preset } }),
   );
 
@@ -298,6 +301,10 @@ test("calculates cache boundary cases", () => {
   });
 });
 
+test("renders a model button for every supported preset", () => {
+  assert.deepEqual(renderedPresetKeys, expectedPresetKeys);
+});
+
 test("presets apply their pricing and recalculate annual cost", () => {
   const { elements, presetButtons } = loadCalculator();
   const presets = {
@@ -306,10 +313,13 @@ test("presets apply their pricing and recalculate annual cost", () => {
     gpt: { inPrice: 2.5, outPrice: 15, tokens: 70, savingsPct: 90 },
     gemini: { inPrice: 2, outPrice: 12, tokens: 85, savingsPct: 90 },
     kimi: { inPrice: 0.6, outPrice: 3, tokens: 50, savingsPct: 100 * (1 - 0.1 / 0.6) },
+    qwen: { inPrice: 0.3, outPrice: 1.5, tokens: 147.9, savingsPct: 0 },
+    deepseek: { inPrice: 0.14, outPrice: 0.28, tokens: 83.6, savingsPct: 98 },
   };
 
   for (const [preset, values] of Object.entries(presets)) {
     const button = presetButtons.find((candidate) => candidate.dataset.preset === preset);
+    assert.ok(button, `Missing button for ${preset}`);
 
     button.listeners.click[0]();
 
