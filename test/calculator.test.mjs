@@ -34,7 +34,7 @@ const sliderDefaults = {
   "output-price": { min: "0", max: "100", step: "0.01", value: "25" },
   ratio: { min: "1", max: "20", value: "10" },
   cached: { min: "0", max: "100", value: "50" },
-  savings: { min: "0", max: "100", value: "90" },
+  savings: { min: "0", max: "100", step: "0.1", value: "90" },
 };
 
 const expectedPresetKeys = ["opus", "sonnet", "gpt", "gemini", "kimi", "qwen", "deepseek"];
@@ -72,10 +72,29 @@ const outputIds = [
 
 function createElement(id, attrs = {}) {
   let textContent = "";
+  let value = attrs.value;
+
+  function coerceValue(nextValue) {
+    if (!attrs.step || attrs.step === "any") return String(nextValue);
+
+    const step = Number(attrs.step);
+    const min = Number(attrs.min ?? 0);
+    const numericValue = Number(nextValue);
+    if (!Number.isFinite(step) || !Number.isFinite(numericValue)) return String(nextValue);
+
+    const rounded = min + Math.round((numericValue - min) / step) * step;
+    return String(Number(rounded.toFixed(12)));
+  }
 
   return {
     id,
     ...attrs,
+    get value() {
+      return value;
+    },
+    set value(nextValue) {
+      value = coerceValue(nextValue);
+    },
     get textContent() {
       return textContent;
     },
@@ -312,7 +331,7 @@ test("presets apply their pricing and recalculate annual cost", () => {
     sonnet: { inPrice: 3, outPrice: 15, tokens: 51.5, savingsPct: 90 },
     gpt: { inPrice: 2.5, outPrice: 15, tokens: 76.6, savingsPct: 90 },
     gemini: { inPrice: 2, outPrice: 12, tokens: 121.4, savingsPct: 90 },
-    kimi: { inPrice: 0.6, outPrice: 3, tokens: 35.7, savingsPct: 100 * (1 - 0.1 / 0.6) },
+    kimi: { inPrice: 0.6, outPrice: 3, tokens: 35.7, savingsPct: 83.3 },
     qwen: { inPrice: 0.3, outPrice: 1.5, tokens: 147.9, savingsPct: 0 },
     deepseek: { inPrice: 0.14, outPrice: 0.28, tokens: 83.6, savingsPct: 98 },
   };

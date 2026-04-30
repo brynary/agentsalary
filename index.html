@@ -464,12 +464,13 @@
         const outP = +sliders.outPrice.value;
         const tps = +sliders.tokens.value;
         const savings = +sliders.savings.value;
+        const savingsTolerance = Math.max(0.01, +sliders.savings.step / 2);
         for (const [key, p] of Object.entries(presets)) {
           if (
             p.inPrice === inP &&
             p.outPrice === outP &&
             p.tokens === tps &&
-            Math.abs(p.savings - savings) < 0.01
+            Math.abs(p.savings - savings) <= savingsTolerance
           ) {
             return key;
           }
